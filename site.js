@@ -142,13 +142,13 @@ if (marketing && "IntersectionObserver" in window &&
 (function enhanceUsoaPhotography() {
   const base = "/images/";
   const photos = {
-    honey: base + "uso-honey-hero.jpg",
-    beeswax: base + "uso-beeswax.jpg",
-    boxes: base + "uso-hive-boxes.jpg",
-    colonies: base + "uso-bee-colonies.jpg",
-    extractor: base + "uso-honey-extractor.jpg",
-    equipment: base + "uso-equipment.jpg",
-    wholesale: base + "uso-wholesale.jpg"
+    honey: base + "web-uso-branded-hero.webp",
+    beeswax: base + "web-uso-beeswax.webp",
+    boxes: base + "web-uso-hive-boxes.webp",
+    colonies: base + "web-uso-bee-colonies.webp",
+    extractor: base + "web-uso-honey-extractor.webp",
+    equipment: base + "web-uso-equipment.webp",
+    wholesale: base + "web-uso-wholesale.webp"
   };
   const descriptions = {
     honey: "Golden honey jar and fresh natural honeycomb in an orchard apiary",
