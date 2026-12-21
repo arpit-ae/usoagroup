@@ -260,3 +260,8 @@ footer .footbrand + p { margin-top: 8px; }
 @media screen and (max-width: 850px) and (prefers-reduced-motion: no-preference) {
   .marketing-page .links.open { animation: usoa-detail .22s ease-out; }
 }
+
+.marketing-page h1 {overflow-wrap:anywhere;text-wrap:balance}
+.marketing-page :focus-visible {outline:3px solid currentColor;outline-offset:3px}
+@media(max-width:760px){.marketing-page .links a,.marketing-page .menu{min-height:44px}}
+@media(prefers-reduced-motion:reduce){.marketing-page *, .marketing-page *::before,.marketing-page *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

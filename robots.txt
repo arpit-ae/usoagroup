@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://usoagroup.shop/sitemap.xml
+Sitemap: https://usoagroup.in/sitemap.xml
