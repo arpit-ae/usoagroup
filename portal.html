@@ -24,6 +24,12 @@
     </nav>
     <section id="login" class="portal-panel">
       <h2>Sign in</h2>
+      <div id="customer-auth" hidden>
+        <button type="button" class="portal-primary" id="google-login">Continue with Google</button>
+        <p>Or sign in with an email code</p>
+        <form id="send-code"><label>Email <input type="email" name="email" autocomplete="email" required></label><button>Send code</button></form>
+        <form id="verify-code" hidden><label>Email code <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" required></label><button class="portal-primary">Verify and sign in</button></form>
+      </div>
       <form id="login-form"><fieldset id="login-fields" disabled><label>Email <input name="email" type="email" autocomplete="username" required></label><label>Password <input name="password" type="password" autocomplete="current-password" required></label><div class="portal-actions"><button class="portal-primary">Sign in</button><button type="button" id="reset">Reset password</button></div></fieldset></form>
       <p id="signup-prompt">New to USOA Group? <button type="button" id="signup-trigger">Create an account</button></p>
     </section>

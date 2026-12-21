@@ -289,7 +289,39 @@ async function start() {
   client = window.supabase.createClient(config.url, config.publishableKey, {
     auth: {storageKey: "usoa-portal-auth", detectSessionInUrl: true}
   });
-  byId("signup-prompt").hidden = admin;
+  byId("signup-prompt").hidden = true;
+  byId("login-form").hidden = !admin;
+  byId("customer-auth").hidden = admin;
+  if (!admin) {
+    const redirectTo = location.origin + "/portal" + (view === "cart" ? "?view=cart" : "");
+    let pendingEmail = "";
+    const emailField = byId("send-code").elements.email;
+    emailField.oninput = () => {
+      pendingEmail = "";
+      byId("verify-code").hidden = true;
+      byId("verify-code").reset();
+    };
+    byId("google-login").onclick = () => perform(byId("google-login"), async () => {
+      await result(client.auth.signInWithOAuth({provider:"google",options:{redirectTo}}));
+    });
+    submit("send-code", async fields => {
+      const email = fields.get("email").trim();
+      await result(client.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:redirectTo}}));
+      if (email !== emailField.value.trim()) return;
+      pendingEmail = email;
+      byId("verify-code").hidden = false;
+      byId("verify-code").reset();
+      byId("verify-code").elements.code.focus();
+      status("Check your email for the sign-in code.");
+    });
+    submit("verify-code", async (fields, form) => {
+      if (!pendingEmail || pendingEmail !== emailField.value.trim()) throw new Error("Request a new code.");
+      await result(client.auth.verifyOtp({email:pendingEmail,token:fields.get("code").trim(),type:"email"}));
+      form.reset();
+      pendingEmail = "";
+      await openPortal();
+    });
+  }
   byId("signup-trigger").onclick = () => { status(); show("signup"); };
   byId("signup-back").onclick = () => { status(); show("login"); };
   submit("signup-form", async (fields, form) => {
