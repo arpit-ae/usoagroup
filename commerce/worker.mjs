@@ -94,6 +94,11 @@ async function drive(e,blob,file){
 }
 async function handle(req,e,ctx){
  const url=new URL(req.url),path=url.pathname.replace(/^\/commerce(?=\/|$)/,'')||'/',origin=url.origin,base=origin+'/commerce'
+ if(['/portal','/portal.html','/portal.js'].includes(url.pathname)){
+ if(url.pathname==='/portal.js')return new Response('',{status:410})
+ const view=url.searchParams.get('view')
+ return Response.redirect('https://usoagroup.in/commerce/'+(view==='admin'?'admin/login':view==='cart'?'cart':'login'),302)
+ }
  const q=(sql,...args)=>args.length?e.DB.prepare(sql).bind(...args):e.DB.prepare(sql)
  const list=async(...a)=>(await q(...a).all()).results
  const cookie=name=>req.headers.get('Cookie')?.split('; ').find(v=>v.startsWith(name+'='))?.slice(name.length+1)||''
