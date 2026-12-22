@@ -16,3 +16,7 @@ package-lock.json
 .dev.vars*
 .env*
 
+commerce/
+portal.js
+portal.html
+business-drive.mjs
