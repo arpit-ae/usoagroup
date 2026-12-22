@@ -49,3 +49,20 @@ createServer(async(req,res)=>{
  res.writeHead(r.status,Object.fromEntries(r.headers));res.end(await r.text())
 }).listen(8181,'127.0.0.1')
 }
+
+let delivered
+env.RESEND_KEY='fixture'
+globalThis.fetch=async(url,opts)=>{assert.equal(url,'https://api.resend.com/emails');delivered=JSON.parse(opts.body).text.slice(0,6);return Response.json({})}
+async function otp(data,cookie=''){
+return worker.fetch(new Request('https://test/api',{method:'POST',headers:{Origin:'https://test',Cookie:cookie},body:JSON.stringify(data)}),env,{})
+}
+assert.equal((await otp({op:'send',email:'owner@example.com'})).status,403)
+const sent=await otp({op:'send',email:'customer@example.com'})
+assert.equal(sent.status,200)
+const cookie=sent.headers.get('Set-Cookie').split(';')[0]
+assert.equal((await otp({op:'verify',code:'xxxxxx'},cookie)).status,403)
+const verified=await otp({op:'verify',code:delivered},cookie)
+assert.equal(verified.status,200)
+assert.match(verified.headers.get('Set-Cookie'),/__Host-usoa-session=/)
+assert.equal((await otp({op:'verify',code:delivered},cookie)).status,403)
+console.log('OTP session, owner restriction and replay checks passed')
