@@ -1,0 +1,57 @@
+{
+  "name": "usoagroup-commerce",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    {
+      "pattern": "usoagroup.in/commerce/*",
+      "zone_name": "usoagroup.in"
+    },
+    {
+      "pattern": "usoagroup.in/portal",
+      "zone_name": "usoagroup.in"
+    },
+    {
+      "pattern": "usoagroup.in/portal.html",
+      "zone_name": "usoagroup.in"
+    },
+    {
+      "pattern": "usoagroup.in/portal.js",
+      "zone_name": "usoagroup.in"
+    },
+    {
+      "pattern": "usoagroup.in/portal*",
+      "zone_name": "usoagroup.in"
+    },
+    {
+      "pattern": "www.usoagroup.in/portal",
+      "zone_name": "usoagroup.in"
+    },
+    {
+      "pattern": "www.usoagroup.in/portal.html",
+      "zone_name": "usoagroup.in"
+    },
+    {
+      "pattern": "www.usoagroup.in/portal.js",
+      "zone_name": "usoagroup.in"
+    },
+    {
+      "pattern": "www.usoagroup.in/portal*",
+      "zone_name": "usoagroup.in"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "usoagroup-commerce",
+      "database_id": "be4c3791-7a44-4239-b4b2-6540e0ba9379"
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "30 18 * * *"
+    ]
+  }
+}

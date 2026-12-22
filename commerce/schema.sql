@@ -1,0 +1,18 @@
+CREATE TABLE IF NOT EXISTS accounts(email TEXT PRIMARY KEY,role TEXT DEFAULT 'customer',permissions TEXT DEFAULT '',blocked INTEGER DEFAULT 0, profile TEXT DEFAULT '{}');
+CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,email TEXT,expires INTEGER,strong INTEGER);
+CREATE TABLE IF NOT EXISTS challenges(id TEXT PRIMARY KEY,email TEXT,expires INTEGER,kind TEXT);
+CREATE TABLE IF NOT EXISTS limits(id TEXT PRIMARY KEY,n INTEGER,expires INTEGER);
+CREATE TABLE IF NOT EXISTS products(id TEXT PRIMARY KEY,name TEXT,price INTEGER CHECK(price>=0),stock INTEGER CHECK(stock>=-1),minimum INTEGER DEFAULT 1,active INTEGER DEFAULT 1);
+CREATE TABLE IF NOT EXISTS records(id TEXT PRIMARY KEY,kind TEXT,email TEXT,data TEXT,updated INTEGER,actor TEXT,version INTEGER DEFAULT 1);
+CREATE INDEX IF NOT EXISTS user_records ON records(email,kind);
+CREATE TABLE IF NOT EXISTS history(seq INTEGER PRIMARY KEY,record TEXT,actor TEXT,stamp INTEGER,data TEXT);
+CREATE TRIGGER IF NOT EXISTS record_created AFTER INSERT ON records BEGIN INSERT INTO history(record,actor,stamp,data) VALUES(new.id,new.actor,new.updated,new.data); END;
+CREATE TRIGGER IF NOT EXISTS record_updated AFTER UPDATE ON records BEGIN INSERT INTO history(record,actor,stamp,data) VALUES(new.id,new.actor,new.updated,new.data); END;
+INSERT OR IGNORE INTO products(id,name,price,stock) VALUES('honey500','Natural Raw Honey - 500g',39900,-1);
+INSERT OR IGNORE INTO products(id,name,price,stock) VALUES('apisCeranaColony','Apis Cerana Bee Colonies',800000,-1);
+INSERT OR IGNORE INTO products(id,name,price,stock) VALUES('beeHivesBoxes','Bee Hives & Boxes',100000,-1);
+INSERT OR IGNORE INTO products(id,name,price,stock) VALUES('honeyExtractor','Honey Extractor',800000,-1);
+INSERT OR IGNORE INTO products(id,name,price,stock) VALUES('beekeepingGloves','Beekeeping Gloves & Equipment',10000,-1);
+INSERT OR IGNORE INTO products(id,name,price,stock) VALUES('beeswax1kg','Pure Beeswax - 1kg',69900,-1);
+INSERT OR IGNORE INTO products(id,name,price,stock) VALUES('beekeepingToolkits','Beekeeping Toolkits (all)',800000,-1);
+INSERT OR IGNORE INTO products(id,name,price,stock) VALUES('melipheraCeranaColony','Meliphera Cerana Bee Colonies',1000000,-1);

@@ -1,0 +1,115 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>USOA GROUP • Honey & beekeeping</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf8f1;color:#192e23;font:16px/1.5 system-ui}header,main,footer{padding:20px max(5%,calc((100% - 1160px)/2))}header,.row,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{background:#16372e;color:white;justify-content:space-between}header b{letter-spacing:2px}header b:before{content:'⬡';color:#ffc050;font-size:26px;vertical-align:middle;margin-right:8px}
+button,a{cursor:pointer;padding:11px 17px;border:none;border-radius:8px;color:inherit;text-decoration:none;font:600 14px system-ui}button{background:#e8ede6}button:hover,button.on,header button,.gold{background:#ffc457;color:#193029}nav{margin:10px 0 26px}section{padding:clamp(24px,5vw,62px);border-radius:23px;background:radial-gradient(circle at 95% 15%,#ffcc56 0 14%,transparent 14.2%),radial-gradient(circle at 90% 70%,#ffdb88 0 18%,transparent 18.2%),#f7e9c8}h1,h2,h3{font-family:Georgia;line-height:1.1;margin:12px 0}h1{font-size:clamp(36px,5vw,68px);max-width:680px;letter-spacing:-1px}h2{font-size:32px;margin:28px 0 18px}h3{font-size:23px}small,label{font-size:13px;color:#516659}article,dialog{background:white;border:1px solid #dedfd6;padding:22px;border-radius:16px;overflow-wrap:anywhere}article{margin-bottom:12px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:14px}.grid article{display:flex;flex-direction:column;justify-content:space-between;gap:10px}dialog{width:min(580px,95vw);max-height:90vh}dialog::backdrop{background:#09261fb5}input,select,textarea{display:block;width:100%;padding:12px;border:1px solid #c7d1c8;border-radius:7px;font:16px system-ui;margin:4px 0 12px}input[type=checkbox]{display:inline;width:auto}strong{font-size:21px}#msg{position:fixed;bottom:12px;left:5%;background:#16372e;color:white;padding:14px;border-radius:8px;z-index:8}#msg:empty{display:none}footer{border-top:1px solid #d8dfd5}pre{white-space:pre-wrap} @media print{body>*:not(dialog){display:none}dialog{position:static;width:100%;max-height:none;border:none}button{display:none}}
+</style>
+<header><b>USOA GROUP</b><div id=account></div></header><main><nav></nav><div id=content>Opening the store…</div></main><footer></footer><dialog><form></form></dialog><div id=msg role=status></div>
+<script>
+const $=s=>document.querySelector(s), modal=$('dialog'),form=$('form'),out=$('#content')
+let S,me,tab='Shop',cart={},wish=[],timer
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+const money=x=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(x/100)
+const btn=(t,f,c='')=>'<button type=button class="'+c+'" onclick="'+esc(f)+'">'+esc(t)+'</button>'
+const field=(k,v='',label=k,type='text')=>'<label>'+esc(label)+'<input name="'+k+'" type="'+type+'" value="'+esc(v)+'"></label>'
+const act=(s='Save')=>'<p role=alert></p><button class=gold>'+s+'</button> '+btn('Close','modal.close()')
+function note(x){$('#msg').textContent=x;clearTimeout(timer);timer=setTimeout(()=>$('#msg').textContent='',4500)}
+async function api(op,b={}){
+ let r=await fetch('/commerce/api',{method:'POST',body:b instanceof FormData?b:JSON.stringify({...b,op})})
+ if(r.ok&&op==='download'){let u=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=u;a.download='USOA.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);return}
+ let j=await r.json();if(!r.ok)throw Error(j.error);return j
+}
+window.onunhandledrejection=e=>note(e.reason.message)
+function popup(title,body,save,label){
+ form.innerHTML='<h3>'+esc(title)+'</h3>'+body+act(label)
+ form.onsubmit=async e=>{e.preventDefault();let f=new FormData(form);let submit=form.querySelector('button:not([type])');submit.disabled=true
+ try{await save(Object.fromEntries(f),f);if(submit.isConnected){modal.close();await load();note('Saved')}}catch(err){form.querySelector('[role=alert]').textContent=err.message}finally{submit.disabled=false}}
+ if(!modal.open)modal.showModal()
+}
+function login(){if(!S.mail){form.innerHTML='<h3>Store preview</h3><p>Sign-in and checkout are being connected. Your existing account is still available.</p><a class=gold href="/login">Existing login</a>'+btn('Close','modal.close()');modal.showModal();return}popup('Welcome back','<p><a class=gold href="/commerce/google">Continue with Google</a></p><small>Owners use Google first. Customers can also use an email code.</small>'+field('email','','Email address','email'),async b=>{await api('send',b);verify()},'Send code')}
+function verify(){popup('Check your inbox',field('code','','Six-digit sign-in code'),async b=>{await api('verify',b);location.replace('/commerce/account')},'Sign in')}
+const can=k=>me&&(me.role==='owner'||me.permissions.split(',').includes(k))
+const own=()=>me?.role==='owner'
+const rec=k=>(S.rows||[]).filter(r=>r.kind===k)
+const product=id=>S.products.find(p=>p.id===id)
+function go(t){tab=t;render()}
+async function load(){
+ S=await api('state');me=S.me
+ let saved=rec('cart')[0]?.data
+ if(saved){cart=JSON.parse(saved.items);wish=JSON.parse(saved.wish)}
+ if(me&&location.pathname==='/commerce/account'&&!window.entered){window.entered=true;tab=own()?'Overview':can('order')?'Orders':'Shop'}
+ render()
+}
+async function logout(all=false){await api('logout',{all});location.replace('/commerce/')}
+async function saveCart(){await api('cart',{items:JSON.stringify(cart),wish:JSON.stringify(wish)});render()}
+function add(i){if(!me)return login();let p=S.products[i];cart[p.id]=(cart[p.id]||0)+p.minimum;saveCart();note('Added to cart')}
+function heart(i){if(!me)return login();let k=S.products[i].id;wish=wish.includes(k)?wish.filter(v=>v!==k):[...wish,k];saveCart()}
+function render(){
+ let cfg=S.settings,orders=rec('order'),valid=orders.filter(r=>!['Cancelled','Returned'].includes(r.data.status))
+ const sum=k=>valid.reduce((s,r)=>s+r.data[k],0)
+ $('#account').innerHTML=me?esc(me.role.toUpperCase())+' '+btn('Sign out','logout()'):btn('Sign in','login()')
+ $('footer').textContent=[cfg.title||'USOA GROUP',cfg.address||'Muzaffarpur, Bihar',cfg.phone||'+91 91427 03535',cfg.contact||'usoagroup@gmail.com',cfg.terms].filter(Boolean).join(' • ')
+ let tabs=[...(own()?['Overview']:[]),'Shop','About',...(me?['Cart','Wishlist','Orders','Documents','Quotes','Support','Profile']:[]),...(can('customers')?['Customers']:[]),...(can('expense')?['Expenses']:[]),...(own()?['Settings','History']:[])]
+ $('nav').innerHTML=tabs.map(t=>btn(t,"go('"+t+"')",tab===t?'on':'')).join('')
+ let body='<h2>'+tab+'</h2>'
+ if(tab==='Shop'||tab==='Wishlist'){
+ if(tab==='Shop')body='<section><b>MUZAFFARPUR &nbsp; / &nbsp; BIHAR</b><h1>'+esc(cfg.headline||'Honey and tools for the apiary.')+'</h1><p>Natural honey · Bee colonies · Equipment</p>'+btn('Request a quote',me?"requestForm('quote')":"login()","gold")+'</section><h2>Our collection</h2>'
+ if(can('products'))body+=btn('New product','editProduct()')
+ body+='<div class=grid>'+S.products.map((p,i)=>tab==='Wishlist'&&!wish.includes(p.id)?'':'<article><small>'+(!p.active?'Hidden':p.stock<0?'Available':p.stock+' in stock')+' • Min '+p.minimum+'</small><h3>'+esc(p.name)+'</h3><strong>'+money(p.price)+'</strong><div class=row>'+(p.stock&&p.active?btn('Add to cart','add('+i+')','gold'):'')+btn(wish.includes(p.id)?'♥':'♡','heart('+i+')')+(can('products')?btn('Edit','editProduct('+i+')'):'')+'</div></article>').join('')+'</div>'
+ }
+ if(tab==='About')body+='<article>'+esc(cfg.about||'We supply honey, bee colonies and equipment from Muzaffarpur, Bihar.')+'<p>'+esc(cfg.services||'Wholesale supply and export-import trade enquiries')+'</p></article>'
+ if(tab==='Overview'){
+ let expenses=rec('expense').reduce((s,r)=>s+r.data.amount,0)
+ body+='<div class=grid>'+Object.entries({'Order value':money(sum('total')),'Collected':money(sum('paid')),'Outstanding':money(sum('total')-sum('paid')),'Expenses':money(expenses),'Net cash':money(sum('paid')-expenses),'Orders':orders.length,'Accounts':S.accounts.length,'Low stock':S.products.filter(p=>p.stock>=0&&p.stock<5).length}).map(([k,v])=>'<article>'+k+'<strong>'+v+'</strong></article>').join('')+'</div>'+btn('Export orders CSV','csv()')
+ }
+ if(tab==='Cart'){
+ let total=0
+ body+=S.products.map((p,i)=>{if(!cart[p.id])return '';total+=p.price*cart[p.id];return '<article>'+esc(p.name)+' × '+cart[p.id]+' • '+money(p.price*cart[p.id])+' '+btn('+','add('+i+')')+btn('Remove','delete cart[S.products['+i+'].id];saveCart()')+'</article>'}).join('')+'<h3>'+money(total)+'</h3>'+(total?btn('Review order','editOrder()','gold'):'Your cart is empty.')
+ }
+ if(tab==='Orders'){
+ if(can('order'))body+=btn('Create order','editOrder()')
+ body+='<p>Outstanding '+money(sum('total')-sum('paid'))+'</p>'
+ body+=orders.map(({id,email,data:d},i)=>'<article><small>'+esc(id)+' • '+esc(email)+'</small><h3>'+esc(d.status)+' · '+money(d.total)+'</h3>'+d.items.map(x=>esc(x.name)+' × '+x.qty).join(', ')+'<p>Paid '+money(d.paid)+' · Tracking '+esc(d.tracking||'pending')+'</p>'+btn('View / Print','printOrder('+i+')')+(can('order')?btn('Edit order','editOrder('+i+')'):btn('Reorder','reorder('+i+')')+btn('Change / return','requestForm("ticket",'+i+')'))+'</article>').join('')
+ }
+ if(tab==='Documents'){
+ if(can('document'))body+=btn('Assign PDF','upload()')
+ body+=rec('document').map((r,i)=>'<article>'+esc(r.data.title)+' · '+esc(r.email)+' '+(r.data.revoked?'Revoked':btn('Download','download('+i+')')+(can('document')?btn('Revoke','revoke('+i+')'):''))+'</article>').join('')
+ }
+ if(tab==='Quotes'||tab==='Support'){
+ let k=tab==='Quotes'?'quote':'ticket'
+ body+=btn('New request',"requestForm('"+k+"')")+rec(k).map((r,i)=>'<article>'+esc(r.email)+' • '+esc(r.data.status)+'<p>'+esc(r.data.text)+'</p>'+esc(r.data.reply)+(can(k)?btn('Respond',"reply('"+k+"',"+i+")"):'')+'</article>').join('')
+ }
+ if(tab==='Profile')body+='<article>'+esc(me.email)+' '+btn('Edit profile','profile()')+btn('Sign out everywhere','logout(true)')+'</article>'
+ if(tab==='Customers')body+=S.accounts.map((a,i)=>'<article>'+esc(a.email)+' · '+esc(a.blocked?'Blocked':a.role)+' '+(own()?btn('Profile','profile('+i+')')+btn('Permissions','access('+i+')'):'')+'</article>').join('')
+ if(tab==='Settings')body+=btn('Business details','settings()')
+ if(tab==='Expenses')body+=btn('Record expense','expense()')+rec('expense').map(r=>'<article>'+esc(r.data.title)+' '+money(r.data.amount)+'</article>').join('')
+ if(tab==='History')body+=S.history.map(r=>'<article>'+esc(r.actor)+' · '+new Date(r.stamp).toLocaleString()+'<details><summary>'+esc(r.record)+'</summary><pre>'+esc(r.data)+'</pre></details></article>').join('')
+ out.innerHTML=(!me&&!S.mail?'<p><b>Store preview</b> · For current orders, <a href="/">visit our main website →</a></p>':'')+body
+}
+function fields(keys,v={}){return keys.split(' ').map(k=>field(k,v[k])).join('')}
+function profile(i){let a=S.accounts[i]||me;popup('Customer profile',fields('name phone address gst',JSON.parse(a.profile)),b=>api('profile',{...b,email:a.email}))}
+function access(i){let a=S.accounts[i];popup(a.email,'<p>Select staff permissions. Clear all to restore customer access.</p>'+['order','quote','ticket','document','products','expense','customers','blocked'].map(k=>'<label><input type=checkbox name="'+k+'" '+((k==='blocked'?a.blocked:a.permissions.split(',').includes(k))?'checked':'')+'> '+k+'</label><br>').join(''),b=>api('access',{email:a.email,permissions:Object.keys(b).join(','),blocked:!!b.blocked}))}
+function settings(){popup('Business details',fields('title headline address phone contact about services terms bank',S.settings),b=>api('site',b))}
+function expense(){popup('Expense',field('title')+field('amount','','Amount ₹'),b=>api('expense',{...b,amount:Math.round(b.amount*100)}))}
+function editProduct(i){let p=S.products[i]||{stock:-1,minimum:1,active:true};popup('Product',field('name',p.name)+field('price',(p.price||0)/100,'Price ₹')+field('stock',p.stock,'Stock (-1 for unlimited)')+field('minimum',p.minimum)+'<label><input type=checkbox name=active '+(p.active?'checked':'')+'> Visible</label>',b=>api('product',{...b,id:p.id,price:Math.round(b.price*100)}))}
+function editOrder(i){
+ let r=rec('order')[i],d=r?.data||{},admin=can('order')
+ let body=admin?field('email',r?.email||me.email,'Customer email')+'<select name=status>'+['New','Confirmed','Processing','Packed','Dispatched','Delivered','Cancelled','Returned','Archived'].map(s=>'<option '+(d.status===s?'selected':'')+'>'+s+'</option>').join('')+'</select>':''
+ body+=S.products.map((p,n)=>{let item=d.items?.find(x=>x.id===p.id);if(!admin&&!cart[p.id])return '';return field('qty'+n,item?.qty??(r?0:cart[p.id]||0),p.name+' • quantity','number')+(admin?field('price'+n,(item?.price??p.price)/100,'Unit ₹'):'')}).join('')
+ body+=field('address',d.address||JSON.parse(me.profile).address,'Delivery address')
+ if(admin)body+=['shipping','discount','paid'].map(k=>field(k,(d[k]||0)/100,k+' ₹')).join('')+field('gst',d.gst||0,'GST %')+fields('tracking notes',d)
+ popup('Order details',body,async b=>{
+ let items=S.products.map((p,n)=>({id:p.id,qty:Number(b['qty'+n]),price:admin?Math.round(b['price'+n]*100):p.price})).filter(x=>x.qty>0)
+ for(let k of ['shipping','discount','paid'])b[k]=Math.round((b[k]||0)*100)
+ await api('order',{...b,id:r?.id,version:r?.version,items});tab='Orders';if(!r){cart={};await saveCart()}
+ },r?'Update order':'Place order')
+}
+function reorder(i){cart=Object.fromEntries(rec('order')[i].data.items.map(x=>[x.id,x.qty]));tab='Cart';saveCart()}
+function printOrder(i){let r=rec('order')[i],d=r.data;popup('Order summary • '+(S.settings.title||'USOA GROUP'),'<p>'+esc(r.id)+'<br>'+esc(r.email)+'<br>'+esc(d.address)+'</p>'+d.items.map(x=>'<p>'+esc(x.name)+' × '+x.qty+' @ '+money(x.price)+'</p>').join('')+'Discount '+money(d.discount)+' · GST '+d.gst+'% · Shipping '+money(d.shipping)+'<h3>Total '+money(d.total)+'</h3>Balance '+money(d.total-d.paid)+'<p>'+esc(S.settings.bank)+'</p>',()=>window.print(),'Print / Save PDF')}
+function requestForm(k,i){popup('New request',field('text',i===undefined?'':'Order '+rec('order')[i].id+' • ','Message'),b=>api(k,b))}
+function reply(k,i){let r=rec(k)[i];popup('Response',fields('reply status',r.data),b=>api(k,{...b,id:r.id,version:r.version}))}
+function upload(){popup('Assign private PDF',fields('title email')+field('file','','PDF','file'),(b,f)=>{f.set('op','document');return api('document',f)})}
+function download(i){return api('download',{id:rec('document')[i].id})}
+async function revoke(i){let r=rec('document')[i];if(confirm('Revoke access?')){await api('document',{id:r.id,version:r.version});await load()}}
+function csv(){let lines=['Order,Status,Total INR,Paid INR',...rec('order').map(r=>[r.id,r.data.status,r.data.total/100,r.data.paid/100].join(','))];let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));a.download='orders.csv';a.click();URL.revokeObjectURL(a.href)}
+load().then(()=>{if(location.search==='?verify=1')verify();else if(!me&&location.pathname.includes('login'))login();else if(me&&location.pathname==='/commerce/cart')go('Cart')})
+</script></html>
