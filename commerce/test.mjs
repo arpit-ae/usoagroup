@@ -1,7 +1,12 @@
 import {DatabaseSync} from 'node:sqlite'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
-import worker from './worker.mjs'
+import {registerHooks} from 'node:module'
+registerHooks({resolve(specifier,ctx,next){
+ if(specifier==='cloudflare:workers')return {url:'data:text/javascript,export%20class%20WorkerEntrypoint%7B%7D',shortCircuit:true}
+ return next(specifier,ctx)
+}})
+const {default:worker}=await import('./worker.mjs')
 const db=new DatabaseSync(':memory:')
 db.exec(readFileSync('schema.sql','utf8'))
 const env={OWNERS:'owner@example.com',DB:{prepare(sql){

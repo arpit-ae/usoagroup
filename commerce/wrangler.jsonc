@@ -22,6 +22,10 @@
       "zone_name": "usoagroup.in"
     },
     {
+      "pattern": "usoagroup.in/portal*",
+      "zone_name": "usoagroup.in"
+    },
+    {
       "pattern": "www.usoagroup.in/portal",
       "zone_name": "usoagroup.in"
     },
@@ -31,6 +35,10 @@
     },
     {
       "pattern": "www.usoagroup.in/portal.js",
+      "zone_name": "usoagroup.in"
+    },
+    {
+      "pattern": "www.usoagroup.in/portal*",
       "zone_name": "usoagroup.in"
     }
   ],
