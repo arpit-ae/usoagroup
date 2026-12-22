@@ -265,8 +265,24 @@ export default {
  for(const table of ['sessions','challenges','limits'])await e.DB.prepare('DELETE FROM '+table+' WHERE expires<?').bind(now()).run()
  if(!e.DRIVE_TOKEN_KEY||!await e.DB.prepare('SELECT slot FROM drive_connection').first())return
  const backup={}
- for(const table of ['accounts','products','records','history'])backup[table]=(await e.DB.prepare('SELECT * FROM '+table).all()).results
+ for(const table of ['accounts','products','records','history','business_invoices','business_documents','payment_orders'])backup[table]=(await e.DB.prepare('SELECT * FROM '+table).all()).results
  const pointer=await drive(e,new Blob([JSON.stringify(backup)],{type:'application/json'}))
  await e.DB.prepare('INSERT INTO drive_backups(created,pointer) VALUES(?,?)').bind(now(),JSON.stringify(pointer)).run()
+ }
+}
+
+import { WorkerEntrypoint } from 'cloudflare:workers'
+export class BusinessStorage extends WorkerEntrypoint {
+ async save(bytes){
+  const d=await storage(this.env)
+  return JSON.stringify(await d.save(new Uint8Array(bytes)))
+ }
+ async read(pointer){
+  const {id,ref}=JSON.parse(pointer)
+  return (await storage(this.env)).read(id,ref)
+ }
+ async identity(token){
+  if(!token)return null
+  return this.env.DB.prepare('SELECT a.email AS id,a.email,s.strong FROM sessions s JOIN accounts a ON a.email=s.email WHERE token=? AND expires>? AND blocked=0').bind(await hash(token),now()).first()
  }
 }
