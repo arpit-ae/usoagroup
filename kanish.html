@@ -350,6 +350,7 @@ dialog a{color:#386449}
     <button id="exportButton">Export backup</button>
     <button id="sampleButton" class="quiet">Sample</button>
     <button id="newButton">New shipment</button>
+    <label class="check-line" style="margin:0;padding:8px;cursor:pointer"><input type="checkbox" autocomplete="off" id="includeVerification">Print QR code &amp; VPIN</label>
     <button id="choosePrintButton">Choose documents / PDF</button>
     <button id="printButton" class="primary">Print current / PDF</button>
   </div>
@@ -422,7 +423,7 @@ dialog a{color:#386449}
 </dialog>
 <dialog id="printSelectionDialog" aria-labelledby="printSelectionTitle">
   <h2 id="printSelectionTitle">Choose documents for one PDF</h2>
-  <p>Every page will use the same VPIN and QR code.</p>
+  <p>To include the verification QR code and VPIN on every page, tick “Print QR code &amp; VPIN” in the toolbar before choosing documents.</p>
   <form id="printSelectionForm">
     <label class="check-line"><input type="checkbox" name="document" value="proforma">Proforma Invoice</label>
     <label class="check-line"><input type="checkbox" name="document" value="commercial">Commercial Invoice</label>
@@ -3749,7 +3750,7 @@ const DEFAULT_SIGNATURE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAR8AAAC
     const left = type === "packing"
       ? '<div><div class="block-label">Packing references</div><div class="bank-grid">' + pair("Invoice", d.ciNo) + pair("Marking / treatment", d.treatmentRef) + pair("Origin", [...new Set(state.items.map(item => item.origin).filter(Boolean))].join(" / ")) + '</div></div>'
       : '<div><div class="block-label">Bank details</div><div class="bank-grid">' + pair("Account holder", d.bankname) + pair("Account number", d.account) + pair("Bank / branch", d.branch) + pair("IFSC / SWIFT", [d.ifsc, d.swift].filter(Boolean).join(" / ")) + pair("AD code", d.adcode) + '</div></div>';
-    const qr = printRequest ? printRequest.verification.qr : "";
+    const qr = printRequest?.verification?.qr || "";
     return '<div class="bank-sign' + (qr ? ' with-verification' : '') + '">' + left + qr + signatureBlock() + '</div>';
   }
   function exportDeclaration() {
@@ -4278,15 +4279,16 @@ const DEFAULT_SIGNATURE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAR8AAAC
     types.forEach(type => {
       if (state.status[type] === "ready" && validate(type).errors.length) state.status[type] = "draft";
     });
-    printRequest = { types, verification: printVerification(vpin) };
+    printRequest = { types, verification: vpin ? printVerification(vpin) : null };
     renderDocuments();
     save();
   }
   function printDocuments(types) {
     if (printRequest || printTimer !== null) return;
     const now = Date.now();
-    const vpin = takePrintVPIN(now);
-    if (!vpin) {
+    const includeVerification = byId("includeVerification").checked;
+    const vpin = includeVerification ? takePrintVPIN(now) : "";
+    if (includeVerification && !vpin) {
       showPrintStatus("Waiting for the next minute so this PDF gets a new VPIN.");
       printTimer = setTimeout(() => {
         printTimer = null;
@@ -4308,6 +4310,13 @@ const DEFAULT_SIGNATURE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAR8AAAC
     });
     document.querySelectorAll("[data-document-tab]").forEach(button => button.addEventListener("click", () => openDocumentForm(button.dataset.documentTab)));
     byId("readyButton").addEventListener("click", markReady);
+    byId("includeVerification").addEventListener("change", () => {
+      if (printTimer !== null) {
+        clearTimeout(printTimer);
+        printTimer = null;
+        showPrintStatus("Queued print cancelled. Click Print again to use the new setting.");
+      }
+    });
     byId("printButton").addEventListener("click", () => printDocuments([activeDocument]));
     byId("bundleButton").addEventListener("click", () => printDocuments(["commercial", "packing"]));
     byId("allButton").addEventListener("click", () => printDocuments(["proforma", "commercial", "packing"]));
@@ -4357,6 +4366,10 @@ const DEFAULT_SIGNATURE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAR8AAAC
     });
     window.addEventListener("beforeprint", () => {
       if (printRequest) return;
+      if (!byId("includeVerification").checked) {
+        startPrintJob([activeDocument], "");
+        return;
+      }
       const vpin = printTimer === null ? takePrintVPIN(Date.now()) : "";
       if (vpin) {
         startPrintJob([activeDocument], vpin);
