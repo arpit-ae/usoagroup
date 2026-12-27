@@ -350,6 +350,7 @@ dialog a{color:#386449}
     <button id="exportButton">Export backup</button>
     <button id="sampleButton" class="quiet">Sample</button>
     <button id="newButton">New shipment</button>
+    <button type="button" id="applyPorts" hidden>Use Raxaul → Birgunj</button>
     <label class="check-line" style="margin:0;padding:8px;cursor:pointer"><input type="checkbox" autocomplete="off" id="includeVerification">Print QR code &amp; VPIN</label>
     <button id="choosePrintButton">Choose documents / PDF</button>
     <button id="printButton" class="primary">Print current / PDF</button>
@@ -3935,6 +3936,7 @@ const DEFAULT_SIGNATURE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAR8AAAC
     byId("reviewCount").textContent = issues.length ? issues.length + " checks" : "Entries complete";
   }
   function renderDocuments() {
+    byId("applyPorts").hidden = !(state.fields.loading === "Land Port Bairgania" && state.fields.discharge === "Land Port Gaur");
     layoutWarnings = [];
     const types = printRequest ? printRequest.types : [activeDocument];
     byId("paperPages").innerHTML = types.map(buildDocument).join("");
@@ -4301,6 +4303,16 @@ const DEFAULT_SIGNATURE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAR8AAAC
     window.print();
   }
   function wire() {
+    byId("applyPorts").addEventListener("click", () => {
+      if (state.fields.loading !== "Land Port Bairgania" || state.fields.discharge !== "Land Port Gaur") return;
+      if (!confirm("Change this shipment to Land Port Raxaul → Land Port Birgunj? Documents will return to draft for review.")) return;
+      state.fields.loading = "Land Port Raxaul";
+      state.fields.discharge = "Land Port Birgunj";
+      renderForm();
+      changed();
+      renderDocuments();
+      save();
+    });
     byId("invoiceForm").addEventListener("submit", event => event.preventDefault());
     byId("invoiceForm").addEventListener("input", handleInput);
     byId("invoiceForm").addEventListener("click", handleAction);
