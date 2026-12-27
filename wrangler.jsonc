@@ -14,14 +14,20 @@
       "/upload.html",
       "/verify.html",
       "/services",
-      "/services/"
+      "/services/",
+      "/portal",
+      "/portal.html",
+      "/portal.js",
+      "/api/portal/*",
+      "/login",
+      "/account",
+      "/admin",
+      "/admin/login",
+      "/cart"
     ]
   },
   "vars": {
     "CASHFREE_ENV": "production",
-    "SUPABASE_URL": "https://jpettksywgsptjnidhqw.supabase.co",
-    "DOCS_SUPABASE_URL": "https://eamrwaqgbjrddhkzittb.supabase.co",
-    "DOCS_SUPABASE_BUCKET": "private-documents",
     "DOCS_MAX_UPLOAD_BYTES": "10485760"
   },
   "d1_databases": [
@@ -29,11 +35,23 @@
       "binding": "STORE_RECEIPTS",
       "database_name": "usoa-store-receipts",
       "database_id": "7d07571d-7538-4e9e-bdb1-ec51ec41e4ef"
+    },
+    {
+      "binding": "BUSINESS",
+      "database_name": "usoagroup-commerce",
+      "database_id": "be4c3791-7a44-4239-b4b2-6540e0ba9379"
     }
   ],
   "triggers": {
     "crons": [
       "*/10 * * * *"
     ]
-  }
+  },
+  "services": [
+    {
+      "binding": "VAULT",
+      "service": "usoagroup-commerce",
+      "entrypoint": "BusinessStorage"
+    }
+  ]
 }
